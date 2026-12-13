@@ -38,7 +38,7 @@ write_files:
           keyingtries = 0
           local {
             auth = eap-mschapv2
-            eap_id = linuxuser1
+            eap_id = ${eap_id}
           }
           remote {
             auth = psk
@@ -62,7 +62,7 @@ write_files:
           secret = "${psk}"
         }
         eap-user {
-          id = linuxuser1
+          id = ${eap_id}
           secret = "${psk}"
         }
       }

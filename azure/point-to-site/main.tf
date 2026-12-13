@@ -181,6 +181,7 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
     fortigate_ip  = var.fortigate_ip
     psk           = var.ipsec_psk
     remote_subnet = var.remote_subnet
+    eap_id        = "client"
   }))
 
   os_disk {
