@@ -8,34 +8,28 @@ terraform {
   }
 }
 
+variable "resource_group_name" {
+  description = "The name of the resource group"
+  type        = string
+}
+
+# Credentials come from the ARM_SUBSCRIPTION_ID, ARM_TENANT_ID
+# ARM_CLIENT_ID and ARM_CLIENT_SECRET environment variables
+# (see .env.example).
 provider "azurerm" {
-  features {}
-  subscription_id = var.azure_subscription_id
-  tenant_id       = var.azure_tenant_id
-  client_id       = var.azure_client_id
-  client_secret   = var.azure_client_secret
+  features {
+    resource_group {
+      prevent_deletion_if_contains_resources = false
+    }
+  }
 }
 
 locals {
-  vm_names = {
-    for i in range(var.vm_count) :
-    format("vm%02s", i + 1) => {
-      vm_name = format("vm%02s", i + 1)
-    }
-  }
-
-  security_rules = {
-    # Name, Priority, Direction, Access, Protocol, Source Port, Destination Port, Source Address, Destination Address
-    ssh         = ["rule-ssh", 100, "Inbound", "Allow", "Tcp", "*", "22", "*", "*"]
-    ike         = ["rule-ike", 110, "Inbound", "Allow", "Udp", "*", "500", "*", "*"]
-    ipsec_nat_t = ["rule-ipsec-nat-t", 120, "Inbound", "Allow", "Udp", "*", "4500", "*", "*"]
-    esp         = ["rule-esp", 130, "Inbound", "Allow", "Esp", "*", "*", "*", "*"]
-    icmp        = ["rule-icmp", 140, "Inbound", "Allow", "Icmp", "*", "*", "*", "*"]
-  }
+  vm_names = toset([for i in range(var.vm_count) : format("vm%02d", i + 1)])
 }
 
 resource "azurerm_resource_group" "resource_group" {
-  name     = var.rg_name
+  name     = var.resource_group_name
   location = var.location
   tags     = var.tags
 }
@@ -44,48 +38,22 @@ resource "azurerm_virtual_network" "virtual_network" {
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
 
-  name          = "vnet-client-vm"
+  name          = var.vnet_name
   address_space = [var.vnet_cidr]
 }
 
 resource "azurerm_subnet" "subnet" {
   resource_group_name = azurerm_resource_group.resource_group.name
 
-  name                 = "snet-client-vm"
+  name                 = var.subnet_name
   virtual_network_name = azurerm_virtual_network.virtual_network.name
   address_prefixes     = [var.subnet_cidr]
-}
-
-resource "azurerm_network_security_group" "network_security_group" {
-  resource_group_name = azurerm_resource_group.resource_group.name
-  location            = azurerm_resource_group.resource_group.location
-
-  name = "nsg-client"
-
-  dynamic "security_rule" {
-    for_each = local.security_rules
-    content {
-      name                       = security_rule.value[0]
-      priority                   = security_rule.value[1]
-      direction                  = security_rule.value[2]
-      access                     = security_rule.value[3]
-      protocol                   = security_rule.value[4]
-      source_port_range          = security_rule.value[5]
-      destination_port_range     = security_rule.value[6]
-      source_address_prefix      = security_rule.value[7]
-      destination_address_prefix = security_rule.value[8]
-    }
-  }
-}
-
-resource "azurerm_subnet_network_security_group_association" "subnet_network_security_group_association" {
-  subnet_id                 = azurerm_subnet.subnet.id
-  network_security_group_id = azurerm_network_security_group.network_security_group.id
 }
 
 resource "azurerm_public_ip" "public_ip" {
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
+  tags                = var.tags
 
   name              = "pip-ng"
   allocation_method = "Static"
@@ -95,6 +63,7 @@ resource "azurerm_public_ip" "public_ip" {
 resource "azurerm_nat_gateway" "nat_gateway" {
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
+  tags                = var.tags
 
   name     = "ng-client-vm"
   sku_name = "Standard"
@@ -115,15 +84,14 @@ resource "azurerm_network_interface" "network_interface" {
 
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
+  tags                = var.tags
 
-  name                  = "nic-${each.value.vm_name}"
-  ip_forwarding_enabled = true
+  name = "nic-${each.key}"
 
   ip_configuration {
     name                          = "ipconfig1"
     subnet_id                     = azurerm_subnet.subnet.id
     private_ip_address_allocation = "Dynamic"
-    public_ip_address_id          = null
   }
 }
 
@@ -132,8 +100,9 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
 
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
+  tags                = var.tags
 
-  name                            = "${each.value.vm_name}-client"
+  name                            = "${each.key}"
   size                            = var.vm_size
   admin_username                  = var.admin_username
   admin_password                  = var.admin_password
@@ -143,14 +112,15 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml", {
     private_ip    = azurerm_network_interface.network_interface[each.key].private_ip_address
     fortigate_ip  = var.fortigate_ip
-    psk           = var.ipsec_psk
+    psk           = var.psksecret
     remote_subnet = var.remote_subnet
     eap_id        = var.eap_identity
+    eap_password  = var.eap_password
   }))
 
   os_disk {
     caching              = "ReadWrite"
-    name                 = "disk-os-${each.value.vm_name}-client"
+    name                 = "disk-os-${each.key}"
     storage_account_type = "StandardSSD_LRS"
   }
 

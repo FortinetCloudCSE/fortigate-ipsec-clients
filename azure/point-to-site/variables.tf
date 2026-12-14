@@ -1,4 +1,4 @@
-variable "rg_name" {
+variable "resource_group_name" {
   description = "Name of the resource group."
   type        = string
 }
@@ -29,8 +29,18 @@ variable "admin_password" {
   sensitive   = true
 }
 
+variable "vnet_name" {
+  description = "Name of the virtual network."
+  type        = string
+}
+
 variable "vnet_cidr" {
   description = "CIDR block for the virtual network."
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Name of the subnet."
   type        = string
 }
 
@@ -44,7 +54,7 @@ variable "fortigate_ip" {
   type        = string
 }
 
-variable "ipsec_psk" {
+variable "psksecret" {
   description = "Pre-shared key for the IPsec connection."
   type        = string
   sensitive   = true
@@ -53,6 +63,12 @@ variable "ipsec_psk" {
 variable "remote_subnet" {
   description = "Remote traffic selector (FortiGate-side subnet); must match the FortiGate phase 2 selector."
   type        = string
+}
+
+variable "eap_password" {
+  description = "EAP-MSCHAPv2 password for the VPN client; must match the FortiGate local user's password."
+  type        = string
+  sensitive   = true
 }
 
 variable "eap_identity" {
@@ -64,25 +80,3 @@ variable "tags" {
   description = "Tags to apply to all resources."
   type        = map(string)
 }
-
-variable "azure_subscription_id" {
-  description = "Azure subscription ID."
-  type        = string
-}
-
-variable "azure_tenant_id" {
-  description = "Azure tenant ID."
-  type        = string
-}
-
-variable "azure_client_id" {
-  description = "Azure client ID for service principal authentication."
-  type        = string
-}
-
-variable "azure_client_secret" {
-  description = "Azure client secret for service principal authentication."
-  type        = string
-  sensitive   = true
-}
-

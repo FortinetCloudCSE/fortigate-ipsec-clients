@@ -43,5 +43,8 @@ terraform.rc
 # *.dot
 
 # Optional: ignore plan files saved before destroying Terraform configuration
-# Uncomment the line below if you want to ignore planout files.
-# planout
+# Uncomment the line below if you want to ignore plan out files.
+# plan out
+
+# Local environment files holding credentials (e.g. ARM_* for azurerm)
+.env

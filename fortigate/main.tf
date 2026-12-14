@@ -1,19 +1,17 @@
 terraform {
+  required_version = ">= 1.5"
   required_providers {
     fortios = {
-      source = "fortinetdev/fortios"
+      source  = "fortinetdev/fortios"
+      version = "~> 1.26"
     }
   }
-  required_version = ">= 1.0.0"
 }
 
 provider "fortios" {
   hostname = var.fortigate_ip_or_fqdn
   token    = var.fortigate_api_token
-  insecure = "true"
-}
-
-locals {
+  insecure = true
 }
 
 resource "fortios_user_local" "user_local" {
@@ -33,17 +31,34 @@ resource "fortios_user_group" "user_group" {
   }
 }
 
-resource "fortios_firewall_address" "firewall_address" {
-  for_each   = var.firewall_addresses
-  name       = each.value.name
-  subnet     = each.value.cidr
+resource "fortios_firewall_address" "local_vnet" {
+  name       = "local_vnet"
+  subnet     = var.local_vnet_cidr
   type       = "ipmask"
   visibility = "enable"
 }
 
+resource "fortios_firewall_address" "remote_vnet" {
+  name       = "remote_vnet"
+  subnet     = var.remote_vnet_cidr
+  type       = "ipmask"
+  visibility = "enable"
+}
+
+# Keep the existing FortiGate address objects when moving off the old for_each map.
+moved {
+  from = fortios_firewall_address.firewall_address["local_vnet"]
+  to   = fortios_firewall_address.local_vnet
+}
+
+moved {
+  from = fortios_firewall_address.firewall_address["remote_vnet"]
+  to   = fortios_firewall_address.remote_vnet
+}
+
 resource "fortios_vpnipsec_phase1interface" "vpnipsec_phase1interface" {
   name         = var.ipsec_tunnel_name
-  interface    = "port1"
+  interface    = var.external_interface
   ike_version  = "2"
   peertype     = "any"
   net_device   = "disable"
@@ -65,9 +80,8 @@ resource "fortios_vpnipsec_phase2interface" "vpnipsec_phase2interface" {
   proposal   = "aes128-sha256 aes256-sha256 aes128gcm aes256gcm chacha20poly1305"
 }
 
-
 resource "fortios_router_static" "router_static" {
-  dst      = fortios_firewall_address.firewall_address["remote_vnet"].subnet
+  dst      = var.remote_vnet_cidr
   distance = 5
   device   = fortios_vpnipsec_phase1interface.vpnipsec_phase1interface.name
   priority = 1
@@ -75,27 +89,26 @@ resource "fortios_router_static" "router_static" {
 }
 
 resource "fortios_firewall_policy" "to_tunnel" {
-  name = "port2-to-${var.ipsec_tunnel_name}"
+  name = "${var.internal_interface}-to-${var.ipsec_tunnel_name}"
 
   action     = "accept"
-  logtraffic = "utm"
+  logtraffic = "all"
   nat        = "disable"
   status     = "enable"
   schedule   = "always"
 
   srcintf {
-    name = "port2"
+    name = var.internal_interface
   }
   dstintf {
-
     name = fortios_vpnipsec_phase2interface.vpnipsec_phase2interface.name
   }
   srcaddr {
-    name = fortios_firewall_address.firewall_address["local_vnet"].name
+    name = fortios_firewall_address.local_vnet.name
   }
 
   dstaddr {
-    name = fortios_firewall_address.firewall_address["remote_vnet"].name
+    name = fortios_firewall_address.remote_vnet.name
   }
 
   service {
@@ -104,10 +117,10 @@ resource "fortios_firewall_policy" "to_tunnel" {
 }
 
 resource "fortios_firewall_policy" "from_tunnel" {
-  name = "${var.ipsec_tunnel_name}-to-port2"
+  name = "${var.ipsec_tunnel_name}-to-${var.internal_interface}"
 
   action     = "accept"
-  logtraffic = "utm"
+  logtraffic = "all"
   nat        = "disable"
   status     = "enable"
   schedule   = "always"
@@ -116,15 +129,14 @@ resource "fortios_firewall_policy" "from_tunnel" {
     name = fortios_vpnipsec_phase2interface.vpnipsec_phase2interface.name
   }
   dstintf {
-
-    name = "port2"
+    name = var.internal_interface
   }
   srcaddr {
-    name = fortios_firewall_address.firewall_address["remote_vnet"].name
+    name = fortios_firewall_address.remote_vnet.name
   }
 
   dstaddr {
-    name = fortios_firewall_address.firewall_address["local_vnet"].name
+    name = fortios_firewall_address.local_vnet.name
   }
 
   service {

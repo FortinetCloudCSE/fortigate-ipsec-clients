@@ -3,13 +3,13 @@
 Terraform configuration
 
 - Deploys Linux VMs in Azure that act as IPsec point-to-site/dialup FortiGate clients.
-- Configures an Single FortiGate or Active/Passive FortiGates (ELB/ILB or SDN) to support the clients 
+- Configures an Single FortiGate or Active/Passive FortiGates (ELB/ILB or SDN) to support the clients
 
 Multiple VM can be deployed, although Azure virtual network size, quotas and VM SKU availability may impose a lower limit.
 
 ## What it builds
 
-On the FortiGate
+On FortiGate
 
 - A local FortiGate user and firewall user group for EAP/MSCHAPv2
   authentication.
@@ -18,37 +18,54 @@ On the FortiGate
   NAT traversal.
 - An IPsec phase 2 interface using the configured tunnel name and proposals.
 - A static route to the remote network through the IPsec tunnel.
-- Policies allowing traffic from `port2` to the tunnel and from the tunnel
-  back to `port2`, without source NAT.
+- Policies allowing traffic from the internal interface (`port2` by default)
+  to the tunnel and back, without source NAT.
 
 In Azure
 
 - An Azure resource group and virtual network with one subnet.
-- A network security group that allows SSH, IKE (UDP 500), IPsec NAT-T
-  (UDP 4500), ESP, and ICMP.
 - A Standard NAT gateway and public IP for outbound VM traffic.
 - One Ubuntu VM for each value in `vm_count`. VMs are named
-  `vm01-client`, `vm02-client`, and so on.
-- A network interface with IP forwarding enabled for each VM.
+  `vm01`, `vm02`, and so on.
+- A network interface for each VM (no public IP; outbound via the NAT gateway).
 - StrongSwan and IPsec configuration on each VM through cloud-init.
+- `var.tags` applied to the resource group
 
 Each VM initiates a StrongSwan IKEv2 tunnel to the supplied FortiGate public
-IP. The FortiGate public IP can be a single fortigate direct attached IP,
-amn Active/Passive load-balanced frontend IP or direct attached IP of the
-primary FortiGate. The local traffic selector is the VM's private IP address,
+IP. The FortiGate public IP can be a single FortiGate direct attached IP,
+an Active/Passive load-balanced frontend IP or direct attached IP of the
+primary FortiGate using SDN failover.
+
+The local traffic selector is the VM's private IP address,
 and the remote traffic selector is `remote_subnet`. The configuration uses EAP/MSCHAPv2 for
 the local side and PSK authentication for the remote FortiGate side.
 
 ## FortiGate configuration
 
-The [`fortigate`](./fortigate/) directory contains a separate Terraform
+The [`fortigate`](./fortigate/) directory contains a Terraform
 configuration for the FortiGate peer. It uses the FortiOS Terraform provider
 to connect to an existing FortiGate and configure the server side of the
-IPsec connection. It does not create an Azure resource or a FortiGate VM.
+IPsec connection. It does not create ay Azure resources or FortiGate VMs.
 
-Create `fortigate/terraform.tfvars` with values for the variables declared in
-[`fortigate/variables.tf`](./fortigate/variables.tf). Terraform automatically
-loads this file when commands are run from the `fortigate` directory:
+Copy [`fortigate/terraform.tfvars.example`](./fortigate/terraform.tfvars.example)
+to `fortigate/terraform.tfvars` and fill in the values. Terraform automatically
+loads this file when commands are run from the `fortigate` directory.
+
+| Input | Description |
+| --- | --- |
+| `fortigate_ip_or_fqdn` | IP address or FQDN of the FortiGate's management API. |
+| `fortigate_api_token` | REST API token for a FortiGate API admin. Sensitive. |
+| `psksecret` | IPsec phase 1 pre-shared key. Sensitive. |
+| `user_local_username` | Local user the clients authenticate as with EAP-MSCHAPv2. |
+| `user_local_password` | Password for that local user. Sensitive. |
+| `user_group_name` | Firewall user group containing the local user; used as the phase 1 `authusrgrp`. |
+| `ipsec_tunnel_name` | Name of the phase 1 and phase 2 interfaces; also used in the policy names. |
+| `local_vnet_cidr` | FortiGate-side subnet the clients reach (address object `local_vnet`). |
+| `remote_vnet_cidr` | Azure client VNet (address object `remote_vnet`). |
+| `external_interface` | Optional. Interface the tunnel terminates on. Default `port1`. |
+| `internal_interface` | Optional. Interface facing `local_vnet_cidr`. Default `port2`. |
+
+Example:
 
 ```hcl
 fortigate_ip_or_fqdn = "198.51.100.10"
@@ -59,47 +76,66 @@ user_local_password  = "replace-with-user-password"
 user_group_name      = "vpn-users"
 ipsec_tunnel_name    = "azure-ipsec"
 
-firewall_addresses = {
-  local_vnet = {
-    name = "local-vnet"
-    cidr = "10.0.0.0/16"
-  }
-  remote_vnet = {
-    name = "remote-vnet"
-    cidr = "10.1.0.0/16"
-  }
-}
+local_vnet_cidr      = "172.16.9.0/24" # FortiGate-side subnet
+remote_vnet_cidr     = "10.10.0.0/16"  # Azure client VNet
+
+# Optional; these are the defaults
+# external_interface = "port1"
+# internal_interface = "port2"
 ```
+
+### Values that must match across the two stacks
+
+The two configurations are applied separately, so these values must be kept
+in sync by hand:
+
+| `azure/point-to-site/terraform.tfvars` | `fortigate/terraform.tfvars` |
+| --- | --- |
+| `vnet_cidr` | `remote_vnet_cidr` |
+| `remote_subnet` | `local_vnet_cidr` |
+| `eap_identity` | `user_local_username` |
+| `eap_password` | `user_local_password` |
+| `fortigate_ip` | the FortiGate's public IP (often `fortigate_ip_or_fqdn`) |
 
 ## Azure configuration
 
-The required inputs are defined in `terraform.tfvars.example`:
+Copy [`azure/point-to-site/terraform.tfvars.example`](./azure/point-to-site/terraform.tfvars.example)
+to `azure/point-to-site/terraform.tfvars` and fill in the values. All inputs
+are required:
 
 | Input | Description |
 | --- | --- |
-| `rg_name` | Name of the Azure resource group to create. |
+| `resource_group_name` | Name of the Azure resource group to create. |
 | `location` | Azure region in which to deploy the resources. |
 | `vm_count` | Number of Linux client VMs to create. The example creates 2. |
 | `vm_size` | Azure VM SKU, such as `Standard_B2s`. |
 | `admin_username` | Administrator username configured on every VM. |
 | `admin_password` | Administrator password configured on every VM. |
+| `vnet_name` | Name of the client virtual network, such as `vnet-client-vm`. |
 | `vnet_cidr` | Address space for the client virtual network. |
-| `subnet_cidr` | Address range for the client subnet. |
-| `ipsec_psk` | PSK used by the StrongSwan configuration and the FortiGate tunnel. |
+| `subnet_name` | Name of the client subnet, such as `snet-client-vm`. |
+| `subnet_cidr` | Address range for the client subnet; must be within `vnet_cidr`. |
+| `psksecret` | PSK used by the StrongSwan configuration and the FortiGate tunnel. |
 | `fortigate_ip` | Public IP address or addressable host name of the FortiGate peer. |
 | `remote_subnet` | FortiGate-side subnet used as the IPsec phase 2 traffic selector. |
 | `eap_identity` | EAP identity presented by each Azure VPN client. |
-| `tags` | Azure tags to apply to resources in the resource group. |
-| `azure_subscription_id` | Azure subscription in which to deploy resources. |
-| `azure_tenant_id` | Microsoft Entra tenant ID for the service principal. |
-| `azure_client_id` | Service principal application (client) ID. |
-| `azure_client_secret` | Service principal client secret. |
+| `eap_password` | EAP-MSCHAPv2 password; must match the FortiGate `user_local_password`. |
+| `tags` | Azure tags to apply to every resource. |
 
-Keep `terraform.tfvars`, especially the password, PSK, and client secret, out
-of source control. The repository's `.gitignore` should exclude it.
+Azure credentials are not Terraform variables. The `azurerm` provider reads
+them from the environment variables:
 
-The values in `terraform.tfvars` include credentials and secrets. Keep this
-file out of source control; it is excluded by the repository's `.gitignore`.
+- `ARM_SUBSCRIPTION_ID`
+- `ARM_TENANT_ID`
+- `ARM_CLIENT_ID`
+- `ARM_CLIENT_SECRET`
+
+Copy `.env.example` to `.env`, fill
+in the service principal's values, and run `source .env` before running
+Terraform. (Without these variables, the provider falls back to `az login`.)
+
+Keep `terraform.tfvars` and `.env`, especially the password, PSK, and client
+secret, out of source control. The repository's `.gitignore` excludes both.
 
 ## Prerequisites
 
@@ -112,7 +148,10 @@ file out of source control; it is excluded by the repository's `.gitignore`.
 
 ## Deploy
 
-Initialize Terraform and review the deployment before applying it:
+Initialize Terraform and review the deployment before applying it.
+
+In each directory run the following Terraform commands. Apply the
+FortiGate configuration before the running the Azure terraform.
 
 ```shell
 terraform init

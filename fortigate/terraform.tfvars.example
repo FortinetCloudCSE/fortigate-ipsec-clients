@@ -8,13 +8,8 @@ user_group_name     = "client-group"
 
 ipsec_tunnel_name = "clients"
 
-firewall_addresses = {
-  local_vnet = {
-    name = "local_vnet"
-    cidr = "172.16.17.0/24"
-  }
-  remote_vnet = {
-    name = "remote_vnet"
-    cidr = "10.10.0.0/16"
-  }
-}
+local_vnet_cidr  = "172.16.17.0/24" # must match Azure remote_subnet
+remote_vnet_cidr = "10.10.0.0/16"   # must match Azure vnet_cidr
+
+external_interface = "port1"
+internal_interface = "port2"
