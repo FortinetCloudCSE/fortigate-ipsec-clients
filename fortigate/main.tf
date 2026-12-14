@@ -88,14 +88,6 @@ resource "fortios_vpnipsec_phase2interface" "vpnipsec_phase2interface" {
   proposal   = "aes128-sha256 aes256-sha256 aes128gcm aes256gcm chacha20poly1305"
 }
 
-resource "fortios_router_static" "router_static" {
-  dst      = var.remote_vnet_cidr
-  distance = 5
-  device   = fortios_vpnipsec_phase1interface.vpnipsec_phase1interface.name
-  priority = 1
-  status   = "enable"
-}
-
 resource "fortios_firewall_policy" "firewall_policy" {
   for_each = local.firewall_policies
 
