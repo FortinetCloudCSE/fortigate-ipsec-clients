@@ -107,6 +107,7 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
     remote_subnet = var.remote_subnet
     eap_id        = var.eap_identity
     eap_password  = var.eap_password
+    tunnel_id     = var.tunnel_id
   }))
 
   os_disk {

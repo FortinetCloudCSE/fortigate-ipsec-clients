@@ -31,10 +31,11 @@ write_files:
           local {
             auth = eap-mschapv2
             eap_id = ${eap_id}
+            id = ${tunnel_id}
           }
           remote {
             auth = psk
-            id = %any
+            id = ${tunnel_id}
           }
           children {
             fortigate {
@@ -50,7 +51,7 @@ write_files:
       }
       secrets {
         ike-fortigate {
-          id = ${fortigate_ip}
+          id = ${tunnel_id}
           secret = "${psk}"
         }
         eap-user {

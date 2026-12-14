@@ -105,6 +105,11 @@ variable "eap_identity" {
   type        = string
 }
 
+variable "tunnel_id" {
+  description = "Identifier for the IPsec tunnel."
+  type        = string
+}
+
 variable "tags" {
   description = "Tags to apply to the resource group."
   type        = map(string)

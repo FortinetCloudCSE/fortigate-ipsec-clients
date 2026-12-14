@@ -76,6 +76,7 @@ resource "fortios_vpnipsec_phase1interface" "vpnipsec_phase1interface" {
   eap_identity = "send-request"
   authusrgrp   = fortios_user_group.user_group.name
   nattraversal = "forced"
+  localid      = var.ipsec_tunnel_name
 
   psksecret = var.psksecret
   type      = "dynamic"
