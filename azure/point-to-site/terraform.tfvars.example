@@ -6,11 +6,12 @@ vm_size  = "Standard_B2s"              # Size of the VMs
 
 admin_username = "linuxuser"           # Admin username for the VMs
 admin_password = "password"            # Admin password for the VMs
-vnet_cidr      = "10.10.0.0/16"        # CIDR block for the virtual network
+vnet_cidr      = "10.10.0.0/16"        # CIDR block for the client virtual network
 subnet_cidr    = "10.10.1.0/24"        # CIDR block for the subnet
 ipsec_psk      = "fortinet123"         # Pre-shared key for the IPsec connection
 fortigate_ip   = "fortigate-public-ip" # FortiGate public IP used as the IPsec peer
-remote_subnet  = "172.16.17.0/24"      # Remote VM subnet
+remote_subnet  = "172.16.17.0/24"      # Remote VM subnet reachable via the FortiGate
+eap_identity   = "client"              # EAP identity for the VPN clients
 
 tags = {                               # Tags to apply to all resources
   purpose = "fortigate-ipsec-test"

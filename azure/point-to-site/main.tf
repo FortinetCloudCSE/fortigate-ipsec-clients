@@ -23,6 +23,15 @@ locals {
       vm_name = format("vm%02s", i + 1)
     }
   }
+
+  security_rules = {
+    # Name, Priority, Direction, Access, Protocol, Source Port, Destination Port, Source Address, Destination Address
+    ssh         = ["rule-ssh", 100, "Inbound", "Allow", "Tcp", "*", "22", "*", "*"]
+    ike         = ["rule-ike", 110, "Inbound", "Allow", "Udp", "*", "500", "*", "*"]
+    ipsec_nat_t = ["rule-ipsec-nat-t", 120, "Inbound", "Allow", "Udp", "*", "4500", "*", "*"]
+    esp         = ["rule-esp", 130, "Inbound", "Allow", "Esp", "*", "*", "*", "*"]
+    icmp        = ["rule-icmp", 140, "Inbound", "Allow", "Icmp", "*", "*", "*", "*"]
+  }
 }
 
 resource "azurerm_resource_group" "resource_group" {
@@ -53,64 +62,19 @@ resource "azurerm_network_security_group" "network_security_group" {
 
   name = "nsg-client"
 
-  security_rule {
-    name                       = "rule-ssh"
-    priority                   = 100
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "22"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
-
-  security_rule {
-    name                       = "rule-ike"
-    priority                   = 110
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Udp"
-    source_port_range          = "*"
-    destination_port_range     = "500"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
-
-  security_rule {
-    name                       = "rule-ipsec-nat-t"
-    priority                   = 120
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Udp"
-    source_port_range          = "*"
-    destination_port_range     = "4500"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
-
-  security_rule {
-    name                       = "rule-esp"
-    priority                   = 130
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Esp"
-    source_port_range          = "*"
-    destination_port_range     = "*"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
-
-  security_rule {
-    name                       = "rule-icmp"
-    priority                   = 140
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Icmp"
-    source_port_range          = "*"
-    destination_port_range     = "*"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
+  dynamic "security_rule" {
+    for_each = local.security_rules
+    content {
+      name                       = security_rule.value[0]
+      priority                   = security_rule.value[1]
+      direction                  = security_rule.value[2]
+      access                     = security_rule.value[3]
+      protocol                   = security_rule.value[4]
+      source_port_range          = security_rule.value[5]
+      destination_port_range     = security_rule.value[6]
+      source_address_prefix      = security_rule.value[7]
+      destination_address_prefix = security_rule.value[8]
+    }
   }
 }
 
@@ -181,7 +145,7 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
     fortigate_ip  = var.fortigate_ip
     psk           = var.ipsec_psk
     remote_subnet = var.remote_subnet
-    eap_id        = "client"
+    eap_id        = var.eap_identity
   }))
 
   os_disk {
