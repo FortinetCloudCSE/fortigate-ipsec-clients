@@ -1,16 +1,11 @@
 terraform {
-  required_version = ">= 1.5"
+  required_version = ">= 1.15"
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 5.0"
     }
   }
-}
-
-variable "resource_group_name" {
-  description = "The name of the resource group"
-  type        = string
 }
 
 # Credentials come from the ARM_SUBSCRIPTION_ID, ARM_TENANT_ID
@@ -53,7 +48,6 @@ resource "azurerm_subnet" "subnet" {
 resource "azurerm_public_ip" "public_ip" {
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
-  tags                = var.tags
 
   name              = "pip-ng"
   allocation_method = "Static"
@@ -63,7 +57,6 @@ resource "azurerm_public_ip" "public_ip" {
 resource "azurerm_nat_gateway" "nat_gateway" {
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
-  tags                = var.tags
 
   name     = "ng-client-vm"
   sku_name = "Standard"
@@ -84,7 +77,6 @@ resource "azurerm_network_interface" "network_interface" {
 
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
-  tags                = var.tags
 
   name = "nic-${each.key}"
 
@@ -100,9 +92,8 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
 
   resource_group_name = azurerm_resource_group.resource_group.name
   location            = azurerm_resource_group.resource_group.location
-  tags                = var.tags
 
-  name                            = "${each.key}"
+  name                            = each.key
   size                            = var.vm_size
   admin_username                  = var.admin_username
   admin_password                  = var.admin_password

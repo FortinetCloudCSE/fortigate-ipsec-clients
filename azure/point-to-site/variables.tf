@@ -37,6 +37,16 @@ variable "vnet_name" {
 variable "vnet_cidr" {
   description = "CIDR block for the virtual network."
   type        = string
+
+  validation {
+    condition     = try(cidrhost(var.vnet_cidr, 0) == split("/", var.vnet_cidr)[0], false)
+    error_message = "vnet_cidr must be an IPv4 CIDR whose address is the network address, e.g. 10.10.0.0/16."
+  }
+
+  validation {
+    condition     = try(tonumber(split("/", var.vnet_cidr)[1]) <= 29, false)
+    error_message = "vnet_cidr must be /29 or larger; Azure's smallest VNet address space is /29."
+  }
 }
 
 variable "subnet_name" {
@@ -45,8 +55,27 @@ variable "subnet_name" {
 }
 
 variable "subnet_cidr" {
-  description = "CIDR block for the subnet."
+  description = "CIDR block for the subnet; must be within vnet_cidr."
   type        = string
+
+  validation {
+    condition     = try(cidrhost(var.subnet_cidr, 0) == split("/", var.subnet_cidr)[0], false)
+    error_message = "subnet_cidr must be an IPv4 CIDR whose address is the network address, e.g. 10.10.1.0/24."
+  }
+
+  validation {
+    condition     = try(tonumber(split("/", var.subnet_cidr)[1]) <= 29, false)
+    error_message = "subnet_cidr must be /29 or larger; Azure reserves 5 addresses in every subnet."
+  }
+
+  validation {
+    condition = try(
+      tonumber(split("/", var.subnet_cidr)[1]) >= tonumber(split("/", var.vnet_cidr)[1]) &&
+      cidrhost("${split("/", var.subnet_cidr)[0]}/${split("/", var.vnet_cidr)[1]}", 0) == cidrhost(var.vnet_cidr, 0),
+      false
+    )
+    error_message = "subnet_cidr (${var.subnet_cidr}) must be within vnet_cidr (${var.vnet_cidr})."
+  }
 }
 
 variable "fortigate_ip" {
@@ -77,6 +106,6 @@ variable "eap_identity" {
 }
 
 variable "tags" {
-  description = "Tags to apply to all resources."
+  description = "Tags to apply to the resource group."
   type        = map(string)
 }

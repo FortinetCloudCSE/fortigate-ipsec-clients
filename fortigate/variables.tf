@@ -1,32 +1,38 @@
 variable "fortigate_ip_or_fqdn" {
-  description = "The IP address or FQDN of the Fortigate device"
+  description = "IP address or FQDN of the FortiGate management API."
   type        = string
 }
 
 variable "fortigate_api_token" {
-  description = "The API token for the Fortigate device"
+  description = "REST API token for a FortiGate API admin."
   type        = string
   sensitive   = true
 }
 
+variable "fortigate_insecure" {
+  description = "Skip TLS certificate verification for the FortiGate API."
+  type        = bool
+}
+
 variable "psksecret" {
-  description = "The pre-shared key for the IPsec VPN"
+  description = "IPsec phase 1 pre-shared key; must match the Azure psksecret."
   type        = string
   sensitive   = true
 }
 
 variable "user_local_username" {
-  description = "The username for the local user on the Fortigate device"
+  description = "FortiGate local user the clients authenticate as with EAP-MSCHAPv2; must match the Azure eap_identity."
   type        = string
 }
+
 variable "user_local_password" {
-  description = "The password for the local user on the Fortigate device"
+  description = "Password for the FortiGate local user; must match the Azure eap_password."
   type        = string
   sensitive   = true
 }
 
 variable "user_group_name" {
-  description = "The user group for the local user on the Fortigate device"
+  description = "FortiGate firewall user group containing the local user; used as the phase 1 authusrgrp."
   type        = string
 }
 
@@ -63,6 +69,7 @@ variable "internal_interface" {
 }
 
 variable "ipsec_tunnel_name" {
-  description = "The name of the IPsec tunnel"
+  description = "Name of the IPsec phase 1 and phase 2 interfaces; also used in the firewall policy names."
   type        = string
 }
+
