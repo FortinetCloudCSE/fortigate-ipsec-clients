@@ -94,6 +94,7 @@ in sync by hand:
 | `remote_subnet` | `local_vnet_cidr` |
 | `eap_identity` | `user_local_username` |
 | `eap_password` | `user_local_password` |
+| `tunnel_id` | `ipsec_tunnel_name` |
 
 ## Azure configuration
 
@@ -120,6 +121,7 @@ virtual network.
 | `remote_subnet` | FortiGate-side subnet used as the IPsec phase 2 traffic selector. |
 | `eap_identity` | EAP identity presented by each Azure VPN client. |
 | `eap_password` | EAP-MSCHAPv2 password; must match the FortiGate `user_local_password`. |
+| `tunnel_id` | IKE identity the VMs use for the tunnel (local and remote ID, and the PSK's ID). Must match the FortiGate `ipsec_tunnel_name`, which the FortiGate sends as its local ID. |
 | `tags` | Azure tags applied to the resource group only. |
 
 Azure credentials are not Terraform variables. The `azurerm` provider reads

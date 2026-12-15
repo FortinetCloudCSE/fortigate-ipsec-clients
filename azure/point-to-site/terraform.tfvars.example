@@ -13,6 +13,7 @@ subnet_cidr    = "10.10.1.0/24"        # CIDR block for the subnet
 psksecret      = "fortinet123"         # Pre-shared key for the IPsec connection
 eap_identity   = "client"              # EAP identity for the VPN clients
 eap_password   = "password"            # EAP password; must match the FortiGate user_local_password
+tunnel_id      = "clients"             # IKE identity; must match the FortiGate ipsec_tunnel_name
 
 fortigate_ip   = "fortigate-public-ip" # FortiGate public IP used as the IPsec peer
 remote_subnet  = "172.16.17.0/24"      # Remote VM subnet reachable via the FortiGate
