@@ -1,19 +1,3 @@
-variable "fortigate_ip_or_fqdn" {
-  description = "IP address or FQDN of the FortiGate management API."
-  type        = string
-}
-
-variable "fortigate_api_token" {
-  description = "REST API token for a FortiGate API admin."
-  type        = string
-  sensitive   = true
-}
-
-variable "fortigate_insecure" {
-  description = "Skip TLS certificate verification for the FortiGate API."
-  type        = bool
-}
-
 variable "psksecret" {
   description = "IPsec phase 1 pre-shared key; must match the Azure psksecret."
   type        = string

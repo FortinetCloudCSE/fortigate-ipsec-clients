@@ -8,16 +8,7 @@ terraform {
   }
 }
 
-# Credentials come from the ARM_SUBSCRIPTION_ID, ARM_TENANT_ID
-# ARM_CLIENT_ID and ARM_CLIENT_SECRET environment variables
-# (see .env.example).
-provider "azurerm" {
-  features {
-    resource_group {
-      prevent_deletion_if_contains_resources = false
-    }
-  }
-}
+# The azurerm provider is configured by the calling (root) module.
 
 locals {
   vm_names = toset([for i in range(var.vm_count) : format("vm%02d", i + 1)])
@@ -101,13 +92,13 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
   network_interface_ids           = [azurerm_network_interface.network_interface[each.key].id]
 
   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml", {
-    private_ip    = azurerm_network_interface.network_interface[each.key].private_ip_address
-    fortigate_ip  = var.fortigate_ip
-    psk           = var.psksecret
-    remote_subnet = var.remote_subnet
-    eap_id        = var.eap_identity
-    eap_password  = var.eap_password
-    tunnel_id     = var.tunnel_id
+    private_ip             = azurerm_network_interface.network_interface[each.key].private_ip_address
+    fortigate_peer_address = var.fortigate_peer_address
+    psk                    = var.psksecret
+    remote_subnet          = var.remote_subnet
+    eap_id                 = var.eap_identity
+    eap_password           = var.eap_password
+    tunnel_id              = var.tunnel_id
   }))
 
   os_disk {

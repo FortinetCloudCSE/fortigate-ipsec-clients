@@ -1,0 +1,35 @@
+# FortiGate API connection
+fortigate_ip_or_fqdn = "198.51.100.10"          # FortiGate management API address
+fortigate_api_token  = "replace-with-api-token" # REST API admin token
+fortigate_insecure   = false                    # true for a FortiGate with its default self-signed certificate
+
+# Shared by the FortiGate and the Azure VMs
+psksecret             = "replace-with-ipsec-psk" # IPsec pre-shared key
+eap_identity          = "client"                 # VPN user name (FortiGate local user)
+eap_password          = "replace-with-password"  # VPN user password
+ipsec_tunnel_name     = "clients"                # FortiGate tunnel name and IKE identity
+fortigate_subnet_cidr = "172.16.17.0/24"         # FortiGate-side subnet the VMs reach
+vnet_cidr             = "10.10.0.0/16"           # Azure client virtual network
+
+# FortiGate only
+user_group_name = "vpn-users" # Firewall user group for the VPN user
+# external_interface = "port1"                    # Optional; default port1
+# internal_interface = "port2"                    # Optional; default port2
+
+# Azure only
+resource_group_name    = "rg-ipsec-test"         # Resource group to create
+location               = "eastus2"               # Azure region
+vm_count               = 2                       # Number of client VMs
+vm_size                = "Standard_B2s"          # VM size
+admin_username         = "linuxuser"             # VM admin user
+admin_password         = "replace-with-password" # VM admin password
+vnet_name              = "vnet-client"           # Client virtual network name
+subnet_name            = "snet-client"           # Client subnet name
+subnet_cidr            = "10.10.1.0/24"          # Client subnet; must be within vnet_cidr
+fortigate_peer_address = "fortigate-public-ip"   # FortiGate public IP the VMs connect to
+
+tags = { # Applied to the resource group only
+  purpose  = "fortigate-ipsec-test"
+  Name     = "John Smith"
+  Username = "jsmith"
+}

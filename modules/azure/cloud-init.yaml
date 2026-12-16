@@ -24,7 +24,7 @@ write_files:
         fortigate {
           version = 2
           local_addrs  = ${private_ip}
-          remote_addrs = ${fortigate_ip}
+          remote_addrs = ${fortigate_peer_address}
           proposals = aes128gcm16-prfsha256-ecp384-ecp521, aes256gcm16-prfsha384-ecp384-ecp521, chacha20poly1305-prfsha256-ecp384-ecp521, aes128-sha256-ecp384-ecp521, aes256-sha256-ecp384-ecp521
           dpd_delay = 10s
           keyingtries = 0

@@ -78,7 +78,7 @@ variable "subnet_cidr" {
   }
 }
 
-variable "fortigate_ip" {
+variable "fortigate_peer_address" {
   description = "FortiGate public IP used as the IPsec peer."
   type        = string
 }

@@ -8,11 +8,7 @@ terraform {
   }
 }
 
-provider "fortios" {
-  hostname = var.fortigate_ip_or_fqdn
-  token    = var.fortigate_api_token
-  insecure = var.fortigate_insecure
-}
+# The fortios provider is configured by the calling (root) module.
 
 locals {
   firewall_addresses = {
