@@ -2,8 +2,10 @@
 
 Terraform configuration that, in a single apply:
 
+- Configures Active/Passive FortiGates (ELB/ILB or SDN) or Single FortiGate to support Point-to-Site IPsec clients.
 - Deploys Linux VMs in Azure that act as IPsec point-to-site/dialup FortiGate clients.
-- Configures a single FortiGate or Active/Passive FortiGates (ELB/ILB or SDN) to support the clients.
+
+![Client Types](./ipsec-clients.png)
 
 Multiple VMs can be deployed, although Azure virtual network size, quotas and VM SKU availability may impose a lower limit.
 
